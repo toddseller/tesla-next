@@ -83,3 +83,7 @@ A radial gradient (`rgba(255, 90, 74, 0.95)` at the center to transparent), cent
 ## Migration Plan
 
 Release as usual (ask first). Before Christmas Eve, check by replaying 2025-12-24 at 9 PM, clear and under cloud. On the night, check teslasolar.report live after dusk.
+
+## Rollout
+
+Released as v2026.11.27.3 on 2026-11-27; its Deploy run passed in 3m25s, and teslasolar.report served both sheets by 4 PM. On the live site, with Playwright, 2025-12-24 at 9 PM was replayed and played at real time with the random draws pinned to the nearest pass at the band's bottom and top and to the farthest, at 1440 x 900 and 390 x 844. Every pass stayed in the sky band: at 1440 the team's bottom stayed at least 12 px above the band's edge, itself 24 px above the roof's peak, and on the phone the near pass's bottom ended 2 px above the edge, behind the vane. The gallop stepped through its frames, Rudolph's glow sat on his nose, nothing scrolled sideways, and the console showed no errors. The night replays fully overcast, so the team showed at half strength with the glow at full. No sleigh showed on the live page that afternoon, or in 2025-12-23's 9 PM replay played for 10 seconds. Still to check: Christmas Eve night live, after dusk.
