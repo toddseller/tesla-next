@@ -124,7 +124,9 @@ export function Today({ today, forecast, day, renderedAt }: Props) {
           <ChartTooltip content={<TodayDetails />} />
           <ReferenceArea x1={rows.latest} x2={DAY_MINUTES} fill="var(--card)" fillOpacity={0.6} stroke="none"
             label={rows.latest < DAY_MINUTES ? { value: "still to come", position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 11 } : undefined} />
-          <Area dataKey="solar" fill="var(--color-solar)" stroke="none" fillOpacity={0.85} isAnimationActive={false} />
+          {/* Once the forecast line brings its own data, recharts sizes the kW axis by series data alone, so solar
+              brings its own too, or solar above the forecast is cut off. */}
+          <Area data={rows.records} dataKey="solar" fill="var(--color-solar)" stroke="none" fillOpacity={0.85} isAnimationActive={false} />
           <Area dataKey="charging" stackId="below" fill="var(--color-powerwall)" stroke="none" fillOpacity={0.85} isAnimationActive={false} />
           <Area dataKey="exporting" stackId="below" fill="var(--color-grid)" stroke="none" fillOpacity={EXPORT_TINT} isAnimationActive={false} />
           <Line data={rows.forecast} dataKey="kw" stroke="var(--foreground)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
