@@ -190,3 +190,13 @@ test("the chart's time axis runs from 12 AM to 12 AM", () => {
   // Midnight's labels sit inside the plot, the first clear of the kW axis.
   expect(ticks.map((t) => t.parentElement!.getAttribute("text-anchor"))).toEqual(["start", "middle", "middle", "middle", "end"]);
 });
+
+test("the chart's kW axis reaches solar above the forecast's peak", () => {
+  const sunny = { ...DAY, data: [{ minute: 600, solar_to_home_kw: 5.37 }] };
+  const card = { ...CARD, byHour: { hours: [{ start: "2026-11-21T18:00:00.000Z", expected: 3.6, made: null }], byNow: null } };
+  render(<Today today={TODAY} forecast={card} day={sunny} renderedAt={Date.now()} />);
+  const kw = screen.getAllByText(/kW$/, { selector: "svg tspan" }).map((t) => parseFloat(t.textContent!));
+  expect(Math.max(...kw)).toBeGreaterThanOrEqual(5.37);
+  // Still round ticks, as before the axis was raised.
+  expect(kw.every((value) => Number.isInteger(value * 10))).toBe(true);
+});
