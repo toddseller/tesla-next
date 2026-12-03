@@ -38,4 +38,4 @@ all   72,632            ~10
 
 ## Rollout
 
-Released as v2026.12.03.0 on 2026-12-03; its Deploy run passed. On the live site that morning, after a newer forecast had been fetched, today expected 8.3 kWh with its 4 to 5 PM hour at 0.4 kWh, and the next three days expected 21.8, 29.3 and 28.2 kWh, their sunset hours at 0.41, 0.24 and 0.30 kWh; every other hour matched the branch check against production.
+Released as v2026.12.03.0 on 2026-12-03; its Deploy run passed in 3m24s. On the live site that morning, after a newer forecast had been fetched, today expected 8.3 kWh with its 4 to 5 PM hour at 0.4 kWh, and the next three days expected 21.8, 29.3 and 28.2 kWh, their sunset hours at 0.41, 0.24 and 0.30 kWh, as the branch check against production had.
