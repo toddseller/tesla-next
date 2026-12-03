@@ -49,9 +49,18 @@ const hourScale = (day: string) =>
     [day, TIME_ZONE],
   );
 
-// Wh per W/m² for each hour of the day; an hour without sunlight in the scale's days expects nothing.
-const perWm2 = (scale: HourScale[]) => new Map(scale.map(({ hour, wh, wm2 }) => [hour, wm2 > 0 ? wh / wm2 : 0]));
-const expectedKwh = (scales: Map<number, number>, start: string, wm2: number) => (wm2 * (scales.get(wallTime(Date.parse(start)).hour) ?? 0)) / 1000;
+// At sunrise and sunset the panels make a little while the forecast puts almost no sunlight in the hour, so that hour's
+// own Wh per W/m² runs to hundreds; under this share of the day's sunlight an hour takes the whole day's instead.
+const THIN_HOUR = 0.01;
+
+const perWm2 = (scale: HourScale[]) => {
+  const sunlight = scale.reduce((sum, h) => sum + h.wm2, 0);
+  const day = sunlight > 0 ? scale.reduce((sum, h) => sum + h.wh, 0) / sunlight : 0;
+  const own = new Map(scale.filter(({ wm2 }) => wm2 > 0 && wm2 >= THIN_HOUR * sunlight).map(({ hour, wh, wm2 }) => [hour, wh / wm2]));
+  return (hour: number) => own.get(hour) ?? day;
+};
+type Scales = ReturnType<typeof perWm2>;
+const expectedKwh = (scales: Scales, start: string, wm2: number) => (wm2 * scales(wallTime(Date.parse(start)).hour)) / 1000;
 
 export async function expectedHours(day: string): Promise<{ start: string; kwh: number }[]> {
   const [scale, hours] = await Promise.all([
@@ -192,7 +201,7 @@ const highLow = ({ temperature_max: high, temperature_min: low }: ForecastRow) =
 // Below this an hour's output is the panels' night-time noise, not daylight.
 const MADE_AT_LEAST_KWH = 0.05;
 
-function byHour(scales: Map<number, number>, day: ForecastHour[], made_until: string | null): ByHour | null {
+function byHour(scales: Scales, day: ForecastHour[], made_until: string | null): ByHour | null {
   if (day.length === 0) return null;
   const all = day.map(({ start_at, wm2, made_wh }) => ({
     start: start_at,

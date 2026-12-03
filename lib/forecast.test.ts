@@ -142,9 +142,27 @@ test("each hour expects its sunlight times its hour of the day's scale, from the
   expect(card.hours[7]).toEqual({ start: PST(14), expected: 3.06, made: null });
 });
 
-test("an hour of the day without a scale expects nothing", () => {
+test("an hour of the day without a scale takes the whole day's; an hour forecasting no sunlight expects nothing", () => {
   const scaled = forecastCard(data({ hourly: { ...hourly(null), scale: SCALE.filter((s) => s.hour !== 9) } }), TODAY, NOW).byHour!;
-  expect(scaled.hours.find((h) => h.start === PST(9))!.expected).toBe(0);
+  expect(scaled.hours.find((h) => h.start === PST(9))!.expected).toBe(4.34);
+  const dark = byHour(null, 30, NOV_8.map(([hour, wm2, made]) => [hour, hour === 8 ? 0 : wm2, made]))!;
+  expect(dark.hours.find((h) => h.start === PST(8))!.expected).toBe(0);
+});
+
+// As on 2026-12-03: the panels made a little at sunrise and sunset while the forecast put almost no sunlight there.
+// 100,000 W/m² and 1,000 kWh in all, 10 Wh per W/m²; 6 AM and 4 PM have under 1% of the sunlight, 7 AM just over.
+const EDGES = [
+  { hour: 6, wh: 135, wm2: 5 }, { hour: 7, wh: 6_600, wm2: 1_100 }, { hour: 12, wh: 984_265, wm2: 98_870 }, { hour: 16, wh: 9_000, wm2: 25 },
+];
+
+test("the hours of sunrise and sunset, with under 1% of the day's sunlight, take the whole day's scale", () => {
+  const hours = [[6, 10], [7, 100], [12, 500], [16, 40]].map(([hour, wm2]) => ({ day: TODAY, start_at: PST(hour), wm2, made_wh: null }));
+  const edges = forecastCard(data({ hourly: { scale: EDGES, days: 30, made_until: null, hours } }), TODAY, NOW).byHour!;
+  const [sunrise, seven, noon, sunset] = edges.hours.map((h) => h.expected);
+  expect(sunrise).toBeCloseTo(0.1);
+  expect(seven).toBeCloseTo(0.6);
+  expect(noon).toBeCloseTo(4.98);
+  expect(sunset).toBeCloseTo(0.4);
 });
 
 test("made against expected by the newest interval's end: the hours over and the share of the current one", () => {
