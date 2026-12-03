@@ -614,7 +614,7 @@ const sunlight = (instant: number, wm2: number) =>
   owner.query("INSERT INTO solar_forecast_hour VALUES ($1, $2, now())", [new Date(instant), wm2]);
 
 test("the day's forecast hours with their expected kWh, scaled by the 30 days before it", async () => {
-  // October 9 to 15's 10 AM hours made 4,000 Wh under 500 W/m², 8 Wh per W/m².
+  // October 9 to 15's 10 AM hours made 4,000 Wh under 500 W/m², 8 Wh per W/m²; 11 AM, with no scale of its own, takes the whole day's.
   for (let day = 9; day <= 15; day++) {
     await sunlight(at(day, 10, 0), 500);
     await energy(day, 10, 0, { solar_generated_wh: 4000 });
@@ -623,7 +623,7 @@ test("the day's forecast hours with their expected kWh, scaled by the 30 days be
   await sunlight(at(16, 10, 0), 600);
   expect((await getDay()).expected).toEqual([
     { start: new Date(at(16, 10, 0)).toISOString(), kwh: 4.8 },
-    { start: new Date(at(16, 11, 0)).toISOString(), kwh: 0 },
+    { start: new Date(at(16, 11, 0)).toISOString(), kwh: 2.4 },
   ]);
 });
 

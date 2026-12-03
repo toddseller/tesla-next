@@ -133,11 +133,11 @@ async function april() {
   await sunlight("2026-04-16T18:00:00Z", 300);
 }
 
-test("a past day's hours are scaled by the 30 days before that day, an hour of the day without a scale expecting 0", async () => {
+test("a past day's hours are scaled by the 30 days before that day, an hour of the day without a scale taking the whole day's", async () => {
   await april();
   expect(await expectedHours("2026-04-16")).toEqual([
     { start: "2026-04-16T17:00:00.000Z", kwh: 4.8 },
-    { start: "2026-04-16T18:00:00.000Z", kwh: 0 },
+    { start: "2026-04-16T18:00:00.000Z", kwh: 2.4 },
   ]);
 });
 

@@ -23,3 +23,7 @@ The Today chart (`components/home/today.tsx`) is a recharts `ComposedChart` over
 - [A later recharts may measure every series again] -> solar's own data stays correct either way; the test checks the drawn axis, not recharts' internals.
 - [The tooltip reads series with their own data by position] -> checked on the live chart: hovering still shows solar, the Powerwalls and PG&E for the moment under the pointer.
 - [A rare spike sets the top] -> intended: the spec asks for everything drawn to fit.
+
+## Rollout
+
+Released as v2026.11.29.0 on 2026-11-29; its Deploy run passed in 3m39s. On the live site that afternoon, with Playwright at 1440 x 900 and 390 x 844, the Today chart's kW axis read -2 to 6 kW with solar's morning peak near 4 kW drawn in full above the forecast's dashed line, and hovering still showed solar, the Powerwalls and PG&E.
