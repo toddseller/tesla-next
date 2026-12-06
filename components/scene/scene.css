@@ -458,6 +458,25 @@
   font-size: clamp(11px, 1.5cqw, 18px);
 }
 
+.scene-label-sun {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-left: 0.3em;
+  vertical-align: -0.2em;
+  /* The labels' halo: text-shadow doesn't reach an SVG. */
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 8px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 18px rgba(0, 0, 0, 0.55));
+}
+
+/* The solar flow's yellow (FLOW_COLORS.solar) and the labels' gray. */
+.scene-label-sun-charging {
+  color: #f7c948;
+}
+
+.scene-label-sun-idle {
+  color: #a3abb8;
+}
+
 /* The weather vane: dark iron like the roof, with a faint rim so it reads against the night sky. */
 .scene-vane-iron {
   stroke: #2a2d32;

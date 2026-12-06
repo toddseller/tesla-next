@@ -1,5 +1,5 @@
 import type { balance } from "@/lib/home/balance";
-import type { Vehicle } from "@/lib/scene/live-scene";
+import { chargeOnSolar, type Vehicle } from "@/lib/scene/live-scene";
 import { HIGH_WIND } from "@/lib/backup-figures";
 import { TIME_ZONE } from "@/lib/scene/replay";
 import { sunTimes } from "@/lib/scene/sun";
@@ -32,7 +32,15 @@ export function nowSentence({ sources }: ReturnType<typeof balance>, { battery, 
       ? `charging at ${kw(powerwall.kw)}${reason}${full}`
       : `supplying ${kw(powerwall.kw)}${full}`;
   const charging = vehicle?.charging_power ?? 0;
-  const car = !vehicle ? null : charging >= 0.05 ? `charging at ${kw(charging)}` : vehicle.battery_level == null ? null : `at ${vehicle.battery_level}%`;
+  const solar = vehicle && chargeOnSolar(vehicle);
+  const level = vehicle?.battery_level == null ? null : `at ${vehicle.battery_level}%`;
+  const car = !vehicle
+    ? null
+    : solar === "waiting"
+      ? ["waiting for sufficient solar", level].filter(Boolean).join(" ")
+      : charging >= 0.05
+        ? `charging ${solar === "charging" ? "on solar " : ""}at ${kw(charging)}`
+        : level;
   return `${first} The Powerwalls are ${powerwalls}${car ? `, and the car is ${car}` : ""}.`;
 }
 

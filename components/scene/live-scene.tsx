@@ -1,3 +1,4 @@
+import {Sun} from 'lucide-react';
 import React, {type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 import {sceneLayers, SUNLIGHT} from '@/components/scene/images';
@@ -539,7 +540,7 @@ const Rain = ({ rain, dusk, wind }: { rain: number; dusk: number; wind: number |
 
 // As in the app: a small gray uppercase title over a larger white value,
 // beside its element.
-const Label = ({ name, title, value, note }: { name: keyof typeof LABELS; title?: string; value: ReactNode; note?: string | null }) => {
+const Label = ({ name, title, value, note, sun }: { name: keyof typeof LABELS; title?: string; value: ReactNode; note?: string | null; sun?: string | null }) => {
   const label = LABELS[name];
   const style: CSSProperties = {
     [label.align === 'end' ? 'right' : 'left']: pct(label.align === 'end' ? STAGE.width - label.x : label.x, STAGE.width),
@@ -547,7 +548,10 @@ const Label = ({ name, title, value, note }: { name: keyof typeof LABELS; title?
   };
   return (
     <div className={`scene-label scene-label-${label.align}`} style={style} data-part={`label-${name}`}>
-      <div className="scene-label-title">{title}</div>
+      <div className="scene-label-title">
+        {title}
+        {sun && <Sun className={`scene-label-sun scene-label-sun-${sun}`} fill="currentColor" role="img" aria-label="Charge on Solar" />}
+      </div>
       <div className="scene-label-value">{value}</div>
       {note && <div className="scene-label-note">{note}</div>}
     </div>
@@ -740,7 +744,7 @@ const LiveScene = ({ state, paused = false, drift = 1 }: { state: SceneState; pa
         {(['solar', 'home', 'powerwall', 'grid'] as const).map((name) => (
           <Label key={name} name={name} title={LABELS[name].title} value={labels[name]} note={name === 'grid' ? labels.gridDirection : null} />
         ))}
-        {car && <Label name="car" title={car.name} value={car.value} note={car.age} />}
+        {car && <Label name="car" title={car.name} value={car.value} note={car.note} sun={car.sun} />}
       </div>
     </div>
   );

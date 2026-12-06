@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Ported from anton-tesla-api-ws tesla-api-frontend/client/src/components/scene/LiveScene.test.jsx.
 import { describe, it, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import {act, cleanup, render} from "@testing-library/react";
 
@@ -250,6 +252,25 @@ describe("layers", () => {
 });
 
 describe("car", () => {
+  test("the sun carries the labels' dark halo, since text-shadow doesn't reach an SVG", () => {
+    const css = readFileSync(join(__dirname, "scene.css"), "utf8");
+    const rule = (selector: string) => css.match(new RegExp(`\\${selector}\\s*{([^}]*)}`))?.[1] ?? "";
+    const halo = rule(".scene-label").match(/text-shadow:([^;]*);/)![1].split(/,(?![^(]*\))/).map((layer) => `drop-shadow(${layer.trim()})`);
+
+    expect(rule(".scene-label-sun").match(/filter:([^;]*);/)?.[1].trim()).toBe(halo.join(" "));
+  });
+
+  test("Charge on Solar shows a sun beside the car's name: yellow while charging, gray otherwise, none when off", () => {
+    const sun = (vehicle: Vehicle) => part(renderScene({ ...midday, vehicle }), "label-car").querySelector<HTMLElement>('[role="img"][aria-label="Charge on Solar"]');
+
+    expect(sun({ ...r2d2, charge_on_solar: "chargingOnExcessSolar", charging_power: 1.2 })!.getAttribute("class")).toContain("scene-label-sun-charging");
+    expect(sun({ ...r2d2, charge_on_solar: "noChargeRecommended", charging_state: "Stopped" })!.getAttribute("class")).toContain("scene-label-sun-idle");
+    expect(sun({ ...r2d2, charge_on_solar: "chargingOnExcessSolar", charging_power: 1.2 })!.getAttribute("fill")).toBe("currentColor");
+    expect(sun({ ...r2d2, charge_on_solar: "userDisabled" })).toBeNull();
+    expect(part(renderScene({ ...midday, vehicle: { ...r2d2, charge_on_solar: "noChargeRecommended", charging_state: "Stopped" } }), "label-car").textContent)
+      .toBe("R2D20 kW · 80%Waiting for sufficient solar");
+  });
+
   test("plugged-in car gets a label", () => {
     expect(part(renderScene({ ...midday, vehicle: r2d2 }), "label-car").textContent).toBe("R2D20 kW · 80%");
   });
