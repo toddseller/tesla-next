@@ -86,3 +86,27 @@ test("without a temperature or a word, nothing", () => {
   expect(outsideParts({ temperature: null }, "Cloudy", MORNING, US)).toBeNull();
   expect(outsideParts({ temperature: 16.7 }, null, MORNING, US)).toBeNull();
 });
+
+// home-story spec, "Now says when the car charges on solar".
+const onSolar = (over: Partial<Vehicle>): Vehicle => ({ name: "R2D2", charging_power: 0, battery_level: 80, charge_on_solar: "noChargeRecommended", ...over });
+
+test("a car charging with Charge on Solar on charges on solar", () => {
+  const input = live({ homePower: 1.1, solarPower: 2.3, vehicle: onSolar({ charging_power: 1.2, charging_state: "Charging", charge_on_solar: "chargingOnExcessSolar" }) });
+  expect(sentence(input, 100, NOON)).toBe(nb("Solar supplies the house. The Powerwalls are idle at 100%, and the car is charging on solar at 1.2 kW."));
+});
+
+test("a stopped car with Charge on Solar on waits for sufficient solar", () => {
+  const input = live({ homePower: 1.1, solarPower: 1.1, vehicle: onSolar({ charging_state: "Stopped" }) });
+  expect(sentence(input, 100, NOON)).toBe(nb("Solar supplies the house. The Powerwalls are idle at 100%, and the car is waiting for sufficient solar at 80%."));
+  expect(sentence({ ...input, vehicle: onSolar({ charging_state: "Stopped", battery_level: null }) }, 100, NOON)).toMatch(/and the car is waiting for sufficient solar\.$/);
+});
+
+test("a full car with Charge on Solar on reads as before", () => {
+  const input = live({ homePower: 1.1, solarPower: 1.1, vehicle: onSolar({ charging_state: "Complete", battery_level: 81, charge_on_solar: "waitingForServer" }) });
+  expect(sentence(input, 100, NOON)).toMatch(/and the car is at 81%\.$/);
+});
+
+test("a car charging with Charge on Solar off reads as before", () => {
+  const input = live({ homePower: 1.1, solarPower: 1.1, gridPower: 9.6, vehicle: onSolar({ charging_power: 9.6, charging_state: "Charging", charge_on_solar: "userDisabled" }) });
+  expect(sentence(input, 100, NOON)).toMatch(/and the car is charging at 9\.6 kW\.$/);
+});

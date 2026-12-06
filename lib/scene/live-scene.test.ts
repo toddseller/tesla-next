@@ -1,7 +1,7 @@
 // Ported from anton-tesla-api-ws tesla-api-frontend/client/src/utils/liveScene.test.js.
 import { describe, test, expect } from "vitest";
 import { azimuthX } from "@/lib/scene/night-sky";
-import { kw, type Link, type LiveInput, type SceneOptions, sceneState, staleWarning, type Sunlight, type Vehicle } from "@/lib/scene/live-scene";
+import { chargeOnSolar, kw, type Link, type LiveInput, type SceneOptions, sceneState, staleWarning, type Sunlight, type Vehicle } from "@/lib/scene/live-scene";
 import { moonOrientation, moonPosition, sunPosition, sunTimes } from "@/lib/scene/sun";
 
 const NOW = new Date("2026-10-17T22:10:00Z");
@@ -11,6 +11,24 @@ const midday: LiveInput = {
 const r2d2 = (overrides: Partial<Vehicle> = {}): Vehicle => ({
   name: "R2D2", color: "#C0C4C8", charging_power: 0,
   battery_level: 80, charging_state: "Complete", battery_level_at: "2026-10-17T22:01:59Z", ...overrides,
+});
+
+describe("Charge on Solar", () => {
+  test.each(["chargingOnExcessSolar", "noChargeRecommended", "waitingForServer"])("%s charging is charging", (state) => {
+    expect(chargeOnSolar(r2d2({ charge_on_solar: state, charging_state: "Charging", charging_power: 1.2 }))).toBe("charging");
+  });
+
+  test("stopped at 0 kW waits for solar", () => {
+    expect(chargeOnSolar(r2d2({ charge_on_solar: "noChargeRecommended", charging_state: "Stopped" }))).toBe("waiting");
+  });
+
+  test("a full car is on, not waiting", () => {
+    expect(chargeOnSolar(r2d2({ charge_on_solar: "waitingForServer", charging_state: "Complete" }))).toBe("on");
+  });
+
+  test.each(["userDisabled", "chargingOnAnything", "somethingNew", null, undefined])("%s is off", (state) => {
+    expect(chargeOnSolar(r2d2({ charge_on_solar: state, charging_state: "Charging", charging_power: 1.2 }))).toBeNull();
+  });
 });
 
 describe("labels", () => {
@@ -35,25 +53,49 @@ describe("labels", () => {
   });
 
   test("plugged-in car not charging", () => {
-    expect(sceneState({ ...midday, vehicle: r2d2() }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", age: null });
+    expect(sceneState({ ...midday, vehicle: r2d2() }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", note: null, sun: null });
   });
 
   test("car with unknown battery level shows name and power only", () => {
     const vehicle = r2d2({ charging_power: 7.2, battery_level: null, battery_level_at: null });
 
-    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "7.2 kW", age: null });
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "7.2 kW", note: null, sun: null });
   });
 
   test("battery level reported more than 6 hours ago shows its age", () => {
     const vehicle = r2d2({ name: "Tesla T.I.E. Fighter", battery_level: 76, battery_level_at: "2026-10-17T14:05:00Z" });
 
-    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "Tesla T.I.E. Fighter", value: "0 kW · 76%", age: "8 h ago" });
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "Tesla T.I.E. Fighter", value: "0 kW · 76%", note: "8 h ago", sun: null });
   });
 
   test("a level 5 hours old has no age", () => {
     const vehicle = r2d2({ battery_level_at: "2026-10-17T17:10:00Z" });
 
-    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", age: null });
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", note: null, sun: null });
+  });
+
+  test("a car charging on solar has a yellow sun", () => {
+    const vehicle = r2d2({ charge_on_solar: "chargingOnExcessSolar", charging_state: "Charging", charging_power: 1.2 });
+
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "1.2 kW · 80%", note: null, sun: "charging" });
+  });
+
+  test("a car waiting for solar has a gray sun and says so, in place of its level's age", () => {
+    const vehicle = r2d2({ charge_on_solar: "noChargeRecommended", charging_state: "Stopped", battery_level_at: "2026-10-17T14:05:00Z" });
+
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", note: "Waiting for sufficient solar", sun: "idle" });
+  });
+
+  test("a full car with Charge on Solar on has a gray sun and doesn't wait", () => {
+    const vehicle = r2d2({ charge_on_solar: "waitingForServer", charging_state: "Complete" });
+
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", note: null, sun: "idle" });
+  });
+
+  test("a stopped car with Charge on Solar off has no sun and doesn't wait", () => {
+    const vehicle = r2d2({ charge_on_solar: "userDisabled", charging_state: "Stopped" });
+
+    expect(sceneState({ ...midday, vehicle }, NOW).labels.car).toEqual({ name: "R2D2", value: "0 kW · 80%", note: null, sun: null });
   });
 
   test("no car: no label", () => {
@@ -484,7 +526,7 @@ describe("replay", () => {
 
   test("a replayed car is labeled with its name and kW only", () => {
     const vehicle = { name: "R2D2", charging_power: 7.2 };
-    expect(sceneState({ ...midday, vehicle }, NOW, { replay: true }).labels.car).toEqual({ name: "R2D2", value: "7.2 kW", age: null });
+    expect(sceneState({ ...midday, vehicle }, NOW, { replay: true }).labels.car).toEqual({ name: "R2D2", value: "7.2 kW", note: null, sun: null });
   });
 });
 

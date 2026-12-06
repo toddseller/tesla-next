@@ -4,7 +4,7 @@ import { azimuthX, nightSky } from "@/lib/scene/night-sky";
 import { moonOrientation, moonPhase, moonPosition, SITE, skyAt, sunPosition, sunTimes } from "@/lib/scene/sun";
 import type { Sky } from "@/lib/scene/weather";
 
-export type Vehicle = { name: string; color?: string; charging_power?: number | null; battery_level?: number | null; battery_level_at?: string | null; charging_state?: string | null };
+export type Vehicle = { name: string; color?: string; charging_power?: number | null; battery_level?: number | null; battery_level_at?: string | null; charging_state?: string | null; charge_on_solar?: string | null };
 
 // Live status in kW and percent; any of it may be missing before the first update.
 export type LiveInput = { solarPower?: number | null; homePower?: number | null; batteryPower?: number | null; battery?: number | null; gridPower?: number | null; vehicle?: Vehicle | null; liveReceived?: boolean };
@@ -121,19 +121,31 @@ export const kw = (value: unknown) => {
 };
 const active = (value: unknown) => Math.abs(Number(value) || 0) >= ACTIVE_KW;
 
+// waitingForServer is how the car reports right after the setting is turned on and while it sits full with it on;
+// chargingOnAnything charges from any source, so a sun there would claim solar it isn't using.
+const CHARGE_ON_SOLAR = new Set(["chargingOnExcessSolar", "noChargeRecommended", "waitingForServer"]);
+// The car's own power and state time it, since charge_on_solar trails the car by a minute or two.
+export const chargeOnSolar = (vehicle: Vehicle) => {
+  if (!CHARGE_ON_SOLAR.has(vehicle.charge_on_solar ?? "")) return null;
+  if (active(vehicle.charging_power)) return "charging";
+  return vehicle.charging_state === "Stopped" ? "waiting" : "on";
+};
+
 // As in the app, the name is the label's title. The level's age gets its own
-// line, so a long "8 h ago" doesn't widen the label into its neighbors.
+// line, so a long "8 h ago" doesn't widen the label into its neighbors; there is room for one note, and waiting for
+// solar is the more useful one.
 const carLabel = (vehicle: Vehicle, now: Date) => {
   const parts = [kw(vehicle.charging_power ?? 0)];
-  let age: string | null = null;
+  const solar = chargeOnSolar(vehicle);
+  let note: string | null = solar === "waiting" ? "Waiting for sufficient solar" : null;
   if (vehicle.battery_level != null) {
     parts.push(`${vehicle.battery_level}%`);
-    if (vehicle.battery_level_at) {
+    if (vehicle.battery_level_at && !note) {
       const hours = Math.floor((now.getTime() - new Date(vehicle.battery_level_at).getTime()) / 3_600_000);
-      if (hours >= STALE_AFTER_HOURS) age = `${hours} h ago`;
+      if (hours >= STALE_AFTER_HOURS) note = `${hours} h ago`;
     }
   }
-  return { name: vehicle.name, value: parts.join(" · "), age };
+  return { name: vehicle.name, value: parts.join(" · "), note, sun: solar && (solar === "charging" ? "charging" : "idle") };
 };
 
 // Which source feeds which destination. The data has only each element's
