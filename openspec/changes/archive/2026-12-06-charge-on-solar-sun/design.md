@@ -35,7 +35,7 @@ Complete         0     waitingForServer      turned on again while full
 
 **The waiting note takes the label's note line, in place of the battery level's age.** The label has room for one note at 375 pixels. A car waiting for solar is awake and plugged in, so its streamed level is rarely stale; when both apply, waiting is the more useful line.
 
-**The sun is lucide's `Sun`, inline after the name, sized to the title's text.** The scene keeps its own styling (CLAUDE.md), so its colors are the scene's: `FLOW_COLORS.solar` for yellow, the labels' `#a3abb8` for gray, set from CSS classes in `scene.css`. It carries `role="img"` and `aria-label="Charge on Solar"`, with the waiting note as text, so a screen reader hears both.
+**The sun is lucide's `Sun`, inline after the name, sized to the title's text.** The scene keeps its own styling (CLAUDE.md), so its colors are the scene's: `FLOW_COLORS.solar` for yellow, the labels' `#a3abb8` for gray, set from CSS classes in `scene.css`. It carries `role="img"` and `aria-label="Charge on Solar"`, with the waiting note as text, so a screen reader hears both. Its center is filled, which reads better at 11 pixels, and it carries the labels' three-layer dark halo as `drop-shadow` filters, since `text-shadow` doesn't reach an SVG and an outline alone got lost against a clear sky. Its classes are `scene-label-sun-*`: `scene-sun` is already the sky's sun layer.
 
 **Replay needs nothing.** Its `Vehicle` has no `charge_on_solar`, so the helper returns null and no sun shows.
 
